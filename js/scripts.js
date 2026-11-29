@@ -203,25 +203,52 @@
         }
 
         // 賀詞放在 1920x1080 舞台座標內，跟著舞台等比縮放，
-        // 所以每個解析度的排版都一樣。文字太長時縮小字級，
-        // 讓整塊（賀詞＋署名＋按鈕）維持在「新春快樂」下方、不超出畫面。
+        // 所以每個解析度的排版都一樣。
+        // 賀詞 3 段（段落，不含空行）以內字級固定不變；
+        // 文字往上長時，整組「新春快樂」等比縮小讓位。
+        // 超過 3 段、且「新春快樂」已縮到下限時，才縮小賀詞字級。
         // 量的是排版尺寸（不受 transform 縮放影響），結果與視窗大小無關。
-        const CARD_MAX_HEIGHT = 200; // 設計稿 y=763 ~ 963
         const CARD_FONT_MAX = 30;
         const CARD_FONT_MIN = 16;
+        const CARD_MAX_PARAGRAPHS = 3;
+        const CARD_BOTTOM = 963; // 按鈕底緣（設計稿 y）
+        const SLOGAN_TOP = 175; // 「新春快樂」字組上緣＝縮放支點
+        const SLOGAN_BOTTOM = 767; // 「快樂」下緣
+        const SLOGAN_GAP = 12; // 與賀詞之間保留的距離
+        const SLOGAN_MIN_SCALE = 0.55; // 超過 3 段時，「新春快樂」最多縮到這裡
+        const SLOGAN_FLOOR_SCALE = 0.3; // 任何情況的底線，避免字組消失
         function fitCardText() {
           const card = document.querySelector('.card-html');
           if (!card) return;
+          const paragraphs = card
+            .querySelector('.card-content')
+            .textContent.split(/\n/)
+            .filter((line) => line.trim()).length;
           let size = CARD_FONT_MAX;
           const apply = () => {
             card.style.fontSize = size + 'px';
             card.style.lineHeight = Math.round(size * 1.67) + 'px';
           };
+          // 賀詞上緣高過「快樂」下緣時，整組字要縮小的比例
+          const sloganScale = () =>
+            Math.min(
+              1,
+              (CARD_BOTTOM - card.offsetHeight - SLOGAN_GAP - SLOGAN_TOP) /
+                (SLOGAN_BOTTOM - SLOGAN_TOP)
+            );
+          const minScale =
+            paragraphs > CARD_MAX_PARAGRAPHS
+              ? SLOGAN_MIN_SCALE
+              : SLOGAN_FLOOR_SCALE;
           apply();
-          while (card.offsetHeight > CARD_MAX_HEIGHT && size > CARD_FONT_MIN) {
+          while (sloganScale() < minScale && size > CARD_FONT_MIN) {
             size -= 1;
             apply();
           }
+
+          const scale = Math.max(sloganScale(), SLOGAN_FLOOR_SCALE);
+          const group = document.querySelector('.slogan_group');
+          if (group) group.style.transform = scale < 1 ? `scale(${scale})` : '';
         }
 
         // 燈籠鐘擺進場：各擺動端點角度（左燈籠；右燈籠鏡像），
@@ -313,26 +340,26 @@
           const length = RAY_END - RAY_START;
           const tl = gsap.timeline({
             repeat: -1,
-            repeatDelay: gsap.utils.random(0.8, 1.8),
+            repeatDelay: gsap.utils.random(0.3, 0.9),
             // 每個光芒錯開開始時間
-            delay: index * 0.45 + gsap.utils.random(0, 0.3),
+            delay: index * 0.25 + gsap.utils.random(0, 0.2),
           });
-          // 從中心往外長出
+          // 從中心往外快速炸開
           tl.fromTo(
             rects,
             { attr: { x: RAY_START, width: 0 } },
             {
               attr: { width: length },
-              duration: 0.9,
-              ease: 'power3.out',
-              stagger: { each: 0.04, from: 'random' },
+              duration: 0.45,
+              ease: 'power4.out',
+              stagger: { each: 0.02, from: 'random' },
             }
           );
-          // 整體微微擴散
+          // 整體擴散
           tl.fromTo(
             el,
-            { scale: 0.85, opacity: 1 },
-            { scale: 1.08, duration: 1.8, ease: 'power1.out' },
+            { scale: 0.8, opacity: 1 },
+            { scale: 1.12, duration: 1, ease: 'power2.out' },
             0
           );
           // 中心端往尖端收回、淡出
@@ -340,13 +367,13 @@
             rects,
             {
               attr: { x: RAY_END, width: 0 },
-              duration: 0.7,
+              duration: 0.4,
               ease: 'power2.in',
-              stagger: { each: 0.04, from: 'random' },
+              stagger: { each: 0.02, from: 'random' },
             },
-            1.3
+            0.65
           );
-          tl.to(el, { opacity: 0.4, duration: 0.7, ease: 'power1.in' }, '<');
+          tl.to(el, { opacity: 0.4, duration: 0.4, ease: 'power1.in' }, '<');
         }
 
         // 啟用動畫
@@ -411,12 +438,15 @@
           });
           gsap.set('.cloud_01, .cloud_03', { opacity: 0, x: 80 });
           gsap.set('.cloud_02', { opacity: 0, x: -80 });
-          // 人：原地由小放大出現
+          // 人：從左邊翻滾進場（.person 管位移，.person_image 管翻滾）
           gsap.set('.person', {
             opacity: 0,
-            scale: 0.4,
-            transformOrigin: 'center center',
+            x: -320,
+            y: -160,
+            rotation: -360,
+            transformOrigin: '50% 55%',
           });
+          gsap.set('.person_image', { transformOrigin: '50% 100%' });
           gsap.set('.light', { transformOrigin: 'center center' });
           gsap.set('.star', {
             opacity: 0,
@@ -425,7 +455,7 @@
           });
 
           // 3. 四個字「新春快樂」與賀詞
-          gsap.set('.slogan', { opacity: 0, scale: 0.8 });
+          gsap.set('.slogan', { opacity: 0, scale: 0.4 });
           gsap.set('.card-html', { opacity: 0, y: 30 });
 
           // 4. 燈籠像鐘擺一樣從左右兩側盪進來（支點在吊繩頂端），
@@ -516,7 +546,7 @@
                 // 慢慢上下浮動
                 gsap.to('.goat, .star1', {
                   y: -35,
-                  duration: 3.5,
+                  duration: 2.4,
                   ease: 'sine.inOut',
                   repeat: -1,
                   yoyo: true,
@@ -540,7 +570,7 @@
                 gsap.to('.cloud_01', {
                   x: 25,
                   y: -6,
-                  duration: 2.8,
+                  duration: 2,
                   ease: 'sine.inOut',
                   repeat: -1,
                   yoyo: true,
@@ -548,7 +578,7 @@
                 gsap.to('.cloud_02', {
                   x: -30,
                   y: 5,
-                  duration: 3.2,
+                  duration: 2.3,
                   ease: 'sine.inOut',
                   repeat: -1,
                   yoyo: true,
@@ -556,7 +586,7 @@
                 gsap.to('.cloud_03, .star3', {
                   x: 35,
                   y: -8,
-                  duration: 3.6,
+                  duration: 2.6,
                   delay: 0.4,
                   ease: 'sine.inOut',
                   repeat: -1,
@@ -568,35 +598,48 @@
           );
 
           // 2-3. 人
+          // 翻滾進場：拋物線跳進來（x 等速、y 先上後落）、同時翻一圈，落地壓扁回彈
+          kv.to('.person', { opacity: 1, duration: 0.2 }, T_PERSON);
           kv.to(
             '.person',
-            {
-              opacity: 1,
-              scale: 1,
-              duration: 0.9,
-              ease: 'back.out(1.6)',
-              onComplete: () => {
-                gsap.to('.person, .star2', {
-                  y: -20,
-                  duration: 2,
-                  delay: 0.5,
-                  ease: 'sine.inOut',
-                  repeat: -1,
-                  yoyo: true,
-                });
-
-                // 持續左下右上的微微晃動
-                gsap.to('.person_image', {
-                  rotation: '+=6',
-                  duration: 2,
-                  ease: 'sine.inOut',
-                  repeat: -1,
-                  yoyo: true,
-                });
-              },
-            },
+            { x: 0, duration: 0.9, ease: 'power1.out' },
             T_PERSON
           );
+          kv.to(
+            '.person',
+            { y: 0, duration: 0.9, ease: 'bounce.out' },
+            T_PERSON
+          );
+          kv.to(
+            '.person',
+            { rotation: 0, duration: 0.8, ease: 'power2.out' },
+            T_PERSON
+          );
+          kv.fromTo(
+            '.person_image',
+            { scaleX: 1, scaleY: 1 },
+            {
+              scaleX: 1.12,
+              scaleY: 0.86,
+              duration: 0.12,
+              yoyo: true,
+              repeat: 1,
+              ease: 'power1.out',
+              onComplete: startPersonLoop,
+            },
+            T_PERSON + 0.85
+          );
+
+          // 進場後：輕快地上下浮動
+          function startPersonLoop() {
+            gsap.to('.person, .star2', {
+              y: -20,
+              duration: 1.2,
+              ease: 'sine.inOut',
+              repeat: -1,
+              yoyo: true,
+            });
+          }
 
           // 2-4. 上方閃爍光：光芒像煙火一樣從中心長出線段（各自錯開、無限重複），
           //      四角閃光星跳出後一閃一閃
@@ -641,9 +684,9 @@
             {
               opacity: 1,
               scale: 1,
-              duration: 0.6,
-              stagger: 0.2,
-              ease: 'power2.out',
+              duration: 0.55,
+              stagger: 0.15,
+              ease: 'back.out(2.2)',
               onComplete: () => {
                 const slogans = document.querySelectorAll('.slogan');
                 slogans.forEach((slogan, index) => {

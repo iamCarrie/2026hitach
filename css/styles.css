@@ -525,11 +525,12 @@ body::-webkit-scrollbar {
   top: 680px;
 }
 
+/* 小幸：原圖 578x492 縮為 0.78 倍 */
 .person {
-  width: 578px;
-  height: 492px;
-  left: 141px;
-  top: 406px;
+  width: 451px;
+  height: 384px;
+  left: 201px;
+  top: 482px;
 }
 
 .person_image {
@@ -549,8 +550,8 @@ body::-webkit-scrollbar {
 
 .star2 {
   width: 76px;
-  left: 218px;
-  top: 676px;
+  left: 247px;
+  top: 680px;
 }
 
 .star3 {
@@ -564,6 +565,18 @@ body::-webkit-scrollbar {
   top: 0;
 }
 
+/* 「新春快樂」整組：滿版舞台大小的容器，縮放支點在字組上緣中間，
+   賀詞往上長時由 scripts.js 的 fitCardText 設定 scale 讓位 */
+.slogan_group {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  pointer-events: none;
+  transform-origin: 1525px 175px;
+}
+
 .slogan {
   width: 375px;
   height: 375px;
@@ -571,21 +584,25 @@ body::-webkit-scrollbar {
 
 .slogan_image_0 {
   left: 1190px;
-  top: 132px;
+  top: 140px;
 }
 
 .slogan_image_1 {
-  left: 1471px;
-  top: 130px;
+  width: 368px;
+  height: 368px;
+  left: 1492px;
+  top: 128px;
 }
 
 .slogan_image_2 {
-  left: 1183px;
-  top: 429px;
+  width: 368px;
+  height: 368px;
+  left: 1184px;
+  top: 432px;
 }
 
 .slogan_image_3 {
-  left: 1478px;
+  left: 1490px;
   top: 422px;
 }
 
