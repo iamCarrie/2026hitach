@@ -683,9 +683,6 @@ body::-webkit-scrollbar {
 .logo_container {
   pointer-events: none;
 }
-.logo_container a {
-  pointer-events: auto;
-}
 
 .lantern_container {
   width: 100%;
